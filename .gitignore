@@ -42,3 +42,7 @@ test/performance/*
 !test/performance/single_feature_bare.jl
 !test/performance/multi_feature.py
 !test/performance/single_feature.py
+
+# Local tooling
+.gitnexus/
+.claude/
