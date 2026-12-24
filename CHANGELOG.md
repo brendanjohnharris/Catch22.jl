@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.9.1] - 2026-12-24
+
+- Compat: `TimeseriesFeatures` 0.8; 0.6 is no longer supported.
+- With `TimeseriesFeatures` 0.8, joined feature sets keep one copy of a repeated feature (`catch22 + catch22` has 22 features, not 44). Joining features that share a name but not a function, as in `catch22 + Catch22.catch22_raw`, throws an `ArgumentError`.
+
 ## [0.9.0] - 2026-10-21
 
 - **Breaking**: requires `catch22_jll` 1.2 (catch22 v1.2.0), whose features follow hctsa exactly; feature values change.
