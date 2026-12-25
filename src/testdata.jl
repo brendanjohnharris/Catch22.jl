@@ -1,5 +1,6 @@
 using DelimitedFiles
 using Pkg.Artifacts
+import Downloads
 
 artifact_toml = joinpath(pkgdir(Catch22), "Artifacts.toml")
 test_hash = artifact_hash("testdata_v1_2", artifact_toml)
@@ -20,7 +21,7 @@ if test_hash == nothing || !artifact_exists(test_hash)
             "pathological/testOneSample.txt",
         ]
         for f in testfiles, g in (f, replace(f, ".txt" => "_output.txt"))
-            download("$(test_url_base)/$g", joinpath(artifact_dir, basename(g)))
+            Downloads.download("$(test_url_base)/$g", joinpath(artifact_dir, basename(g)))
         end
     end
     bind_artifact!(artifact_toml, "testdata_v1_2", test_hash)
