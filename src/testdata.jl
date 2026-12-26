@@ -7,6 +7,10 @@ const test_dir = Ref("") # where the download went, in case its hash differs
 const test_lock = ReentrantLock() # only one thread starts the download
 
 function download_testdata()
+    download = retry(
+        Downloads.download; delays = ExponentialBackOff(n = 3, first_delay = 1),
+        check = (_, err) -> err isa Downloads.RequestError && err.response.status >= 500 # GitHub sometimes answers 503
+    )
     return create_artifact() do artifact_dir
         # the expected outputs are catch24 with masking, as run_features writes them
         test_url_base = "https://raw.githubusercontent.com/DynamicsAndNeuralSystems/catch22/v1.2.0/testData"
@@ -22,13 +26,13 @@ function download_testdata()
             "pathological/testOneSample.txt",
         ]
         for f in testfiles, g in (f, replace(f, ".txt" => "_output.txt"))
-            file = Downloads.download("$(test_url_base)/$g", joinpath(artifact_dir, basename(g)))
+            file = download("$(test_url_base)/$g", joinpath(artifact_dir, basename(g)))
             chmod(file, 0o644) # an executable bit on Windows changes the hash
         end
     end
 end
 
-function test_datadir() # download on first use so the package installs and loads offline
+function test_datadir() # download on first use so the package compiles and loads offline
     artifact_exists(test_hash) && return artifact_path(test_hash)
     return @lock test_lock begin
         isdir(test_dir[]) || (test_dir[] = artifact_path(download_testdata()))

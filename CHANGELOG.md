@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Test data is downloaded on first use instead of during precompilation, so the package installs and loads offline.
+- Test data is downloaded on first use instead of during precompilation, so the package compiles and loads without a network.
 
 ## [0.9.1] - 2026-12-24
 
