@@ -177,6 +177,7 @@ println("Testing sample datasets")
     @test Catch22.artifact_exists(Catch22.test_hash)
     @test Dict(testdata) isa Dict{Symbol, Vector{Float64}}
     @test_throws KeyError testdata[:nope]
+    @test keys(testdata) == testnames !== keys(testdata) # a copy, so nobody changes the names
 end
 
 # Test catch22 on a vector

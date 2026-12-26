@@ -73,7 +73,7 @@ end
 struct TestData{T} <: AbstractDict{Symbol, T} # reads the file at each access
     load::Function
 end
-Base.keys(::TestData) = testnames
+Base.keys(::TestData) = copy(testnames)
 Base.length(::TestData) = length(testnames)
 Base.get(f::Base.Callable, d::TestData, name) = name in testnames ? d.load(name) : f()
 Base.get(d::TestData, name, default) = get(() -> default, d, name)
