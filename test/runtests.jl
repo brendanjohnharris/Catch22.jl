@@ -4,6 +4,25 @@ using TestItemRunner
 
 @run_package_tests
 
+@testitem "Test data is downloaded on first use" begin
+    import Catch22: testdata, testoutput, test_dir, Downloads
+    depots = copy(DEPOT_PATH)
+    mktempdir() do depot
+        copy!(DEPOT_PATH, [depot]) # no data on this machine
+        test_dir[] = ""
+        try
+            withenv("https_proxy" => "http://127.0.0.1:1", "no_proxy" => "localhost") do # no network
+                @test haskey(testdata, :test)
+                @test_throws Downloads.RequestError testdata[:test]
+                @test_throws Downloads.RequestError testoutput[:test]
+            end
+            @test all(==("CACHEDIR.TAG"), readdir(joinpath(depot, "artifacts")))
+        finally
+            copy!(DEPOT_PATH, depots)
+        end
+    end
+end
+
 @testsnippet Setup begin
     using Catch22
     using Catch22.DimensionalData
@@ -155,6 +174,10 @@ println("Testing sample datasets")
     for f in testnames
         @test testFeatures(f)
     end
+    @test Catch22.artifact_exists(Catch22.test_hash)
+    @test Dict(testdata) isa Dict{Symbol, Vector{Float64}}
+    @test_throws KeyError testdata[:nope]
+    @test keys(testdata) == testnames !== keys(testdata) # a copy, so nobody changes the names
 end
 
 # Test catch22 on a vector
