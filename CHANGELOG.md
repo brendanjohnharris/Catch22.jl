@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Test data is downloaded on first use instead of during precompilation, so the package installs and loads offline.
+
 ## [0.9.1] - 2026-12-24
 
 - Compat: `TimeseriesFeatures` 0.8; 0.6 is no longer supported.

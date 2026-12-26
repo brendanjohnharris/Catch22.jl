@@ -2,11 +2,12 @@ using DelimitedFiles
 using Pkg.Artifacts
 import Downloads
 
-artifact_toml = joinpath(pkgdir(Catch22), "Artifacts.toml")
-test_hash = artifact_hash("testdata_v1_2", artifact_toml)
+const test_hash = Base.SHA1("2496ba25e96bf8a3bd57ffda63e4af97c83cfd1a")
+const test_dir = Ref("") # where the download went, in case its hash differs
+const test_lock = ReentrantLock() # only one thread starts the download
 
-if test_hash == nothing || !artifact_exists(test_hash)
-    test_hash = create_artifact() do artifact_dir
+function download_testdata()
+    return create_artifact() do artifact_dir
         # the expected outputs are catch24 with masking, as run_features writes them
         test_url_base = "https://raw.githubusercontent.com/DynamicsAndNeuralSystems/catch22/v1.2.0/testData"
         testfiles = [
@@ -21,13 +22,19 @@ if test_hash == nothing || !artifact_exists(test_hash)
             "pathological/testOneSample.txt",
         ]
         for f in testfiles, g in (f, replace(f, ".txt" => "_output.txt"))
-            Downloads.download("$(test_url_base)/$g", joinpath(artifact_dir, basename(g)))
+            file = Downloads.download("$(test_url_base)/$g", joinpath(artifact_dir, basename(g)))
+            chmod(file, 0o644) # an executable bit on Windows changes the hash
         end
     end
-    bind_artifact!(artifact_toml, "testdata_v1_2", test_hash)
 end
 
-test_datadir = artifact_path(test_hash)
+function test_datadir() # download on first use so the package installs and loads offline
+    artifact_exists(test_hash) && return artifact_path(test_hash)
+    return @lock test_lock begin
+        isdir(test_dir[]) || (test_dir[] = artifact_path(download_testdata()))
+        test_dir[]
+    end
+end
 
 const testnames = [
     :test
@@ -44,13 +51,13 @@ const testnames = [
 function loaddata(x)
     return vec( # a Vector even for one sample (reduce(vcat, ·) gives a scalar before Julia 1.13)
         readdlm(
-            normpath(joinpath(test_datadir, String(x) * ".txt")), ' ', Float64,
+            normpath(joinpath(test_datadir(), String(x) * ".txt")), ' ', Float64,
             '\n'
         )
     )
 end
 function loadoutput(x)
-    file = normpath(joinpath(test_datadir, String(x) * "_output.txt"))
+    file = normpath(joinpath(test_datadir(), String(x) * "_output.txt"))
     if isfile(file)
         out = readdlm(file, ',', comments = true)
         return Dict([Symbol(x[2][2:end]) => x[1] for x in eachrow(out)])
@@ -59,5 +66,14 @@ function loadoutput(x)
     end
 end
 
-const testdata = Dict(testnames .=> map(loaddata, testnames))
-const testoutput = Dict(testnames .=> map(loadoutput, testnames))
+struct TestData{T} <: AbstractDict{Symbol, T} # reads the file at each access
+    load::Function
+end
+Base.keys(::TestData) = testnames
+Base.length(::TestData) = length(testnames)
+Base.get(f::Base.Callable, d::TestData, name) = name in testnames ? d.load(name) : f()
+Base.get(d::TestData, name, default) = get(() -> default, d, name)
+Base.iterate(d::TestData, i = 1) = i > length(d) ? nothing : (testnames[i] => d[testnames[i]], i + 1)
+
+const testdata = TestData{Vector{Float64}}(loaddata)
+const testoutput = TestData{Dict{Symbol, Float64}}(loadoutput)
