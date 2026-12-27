@@ -2,6 +2,7 @@ using DelimitedFiles
 using Pkg.Artifacts
 import Downloads
 
+include_dependency("../Artifacts.toml") # recompile if the hash changes
 const test_hash = artifact_hash("testdata", joinpath(@__DIR__, "..", "Artifacts.toml")) # Pkg.gc keeps what is listed there
 const test_dir = Ref("") # where the download went, in case its hash differs
 const test_lock = ReentrantLock() # only one thread starts the download
