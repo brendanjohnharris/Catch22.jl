@@ -1,6 +1,6 @@
 name = "Catch22"
 uuid = "acdeb78f-3d39-4310-8fdf-6d75c17c6d5a"
-version = "0.9.1"
+version = "0.9.2"
 authors = ["Brendan Harris <bhar9988@uni.sydney.edu.au> and contributors"]
 
 [deps]

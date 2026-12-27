@@ -8,8 +8,8 @@ const test_lock = ReentrantLock() # only one thread starts the download
 
 function download_testdata()
     download = retry(
-        Downloads.download; delays = ExponentialBackOff(n = 3, first_delay = 1),
-        check = (_, err) -> err isa Downloads.RequestError && err.response.status >= 500 # GitHub sometimes answers 503
+        Downloads.download; delays = ExponentialBackOff(n = 30, first_delay = 1, max_delay = 5),
+        check = (_, err) -> err isa Downloads.RequestError && err.response.status >= 500 # GitHub sometimes answers 503 many times in a row
     )
     return create_artifact() do artifact_dir
         # the expected outputs are catch24 with masking, as run_features writes them

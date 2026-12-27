@@ -171,6 +171,7 @@ end
 # Test catch22, time series by time series
 println("Testing sample datasets")
 @testitem "Dataset $f" setup = [Setup] begin
+    testdata[:test] # if the download fails, stop here: the tests below would start it again
     for f in testnames
         @test testFeatures(f)
     end
@@ -383,5 +384,5 @@ println("Testing performance")
     t = @timed m(dataset)
     t = @timed m(dataset)
     @test t.time ≈ (tm + tz) rtol = 1 # Feature time + zscore time
-    @test t.bytes < Base.sizeof(dataset) + 5000 # Just one deepcopy of the dataset, for the zscore
+    @test t.bytes < Base.sizeof(dataset) + 10000 # Just one deepcopy of the dataset, for the zscore (plus up to two memory pages on Julia 1.14)
 end
