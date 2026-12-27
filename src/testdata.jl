@@ -2,14 +2,15 @@ using DelimitedFiles
 using Pkg.Artifacts
 import Downloads
 
-const test_hash = Base.SHA1("2496ba25e96bf8a3bd57ffda63e4af97c83cfd1a")
+include_dependency("../Artifacts.toml") # recompile if the hash changes
+const test_hash = artifact_hash("testdata", joinpath(@__DIR__, "..", "Artifacts.toml")) # Pkg.gc keeps what is listed there
 const test_dir = Ref("") # where the download went, in case its hash differs
 const test_lock = ReentrantLock() # only one thread starts the download
 
 function download_testdata()
     download = retry(
-        Downloads.download; delays = ExponentialBackOff(n = 3, first_delay = 1),
-        check = (_, err) -> err isa Downloads.RequestError && err.response.status >= 500 # GitHub sometimes answers 503
+        Downloads.download; delays = ExponentialBackOff(n = 30, first_delay = 1, max_delay = 5),
+        check = (_, err) -> err isa Downloads.RequestError && err.response.status >= 500 # GitHub sometimes answers 503 many times in a row
     )
     return create_artifact() do artifact_dir
         # the expected outputs are catch24 with masking, as run_features writes them
