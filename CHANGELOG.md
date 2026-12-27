@@ -2,7 +2,7 @@
 
 ## [0.9.2] - 2026-12-27
 
-- Test data is downloaded on first use instead of during precompilation, so the package compiles and loads without a network. After server errors, each file is tried again up to 30 times (about 2.5 minutes).
+- Test data is downloaded on first use instead of during precompilation, so the package compiles and loads without a network. After server errors, each file is tried again up to 30 times (about 2.5 minutes). `Pkg.gc` keeps the data.
 
 ## [0.9.1] - 2026-12-24
 
